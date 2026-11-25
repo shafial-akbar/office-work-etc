@@ -137,11 +137,10 @@ namespace ETCGatewayAPI.Migrations
                     b.Property<string>("BatchProcessId")
                         .HasColumnType("text");
 
-                    b.Property<DateTime>("ChannelTransactionDate")
+                    b.Property<DateTime?>("ChannelTransactionDate")
                         .HasColumnType("timestamp without time zone");
 
                     b.Property<string>("OriginalBankTxnId")
-                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<string>("PartnerId")
@@ -359,7 +358,6 @@ namespace ETCGatewayAPI.Migrations
                         .HasColumnName("Id");
 
                     b.Property<string>("AccountNo")
-                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<decimal?>("BalanceAfter")
@@ -369,49 +367,39 @@ namespace ETCGatewayAPI.Migrations
                         .HasColumnType("numeric");
 
                     b.Property<string>("PartnerId")
-                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<string>("PartnerTxnId")
-                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<string>("RequestData")
-                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<DateTime>("RequestTimestamp")
                         .HasColumnType("timestamp without time zone");
 
                     b.Property<string>("RequestType")
-                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<string>("ResponseCode")
-                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<string>("ResponseData")
-                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<string>("ResponseMessage")
-                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<DateTime?>("ResponseTimestamp")
                         .HasColumnType("timestamp without time zone");
 
                     b.Property<string>("SblTxnId")
-                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<string>("Status")
-                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<string>("TranMode")
-                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<decimal?>("TransactionAmount")
@@ -526,9 +514,8 @@ namespace ETCGatewayAPI.Migrations
 
                     b.Property<string>("WalletNo")
                         .IsRequired()
-                        .HasMaxLength(13)
-                        .HasColumnType("character(13)")
-                        .IsFixedLength();
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.HasKey("Id");
 

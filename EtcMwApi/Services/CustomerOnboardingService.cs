@@ -667,6 +667,7 @@ namespace EtcMwApi.Services
 
         private async Task ValidateLocalVehicleExistenceAsync(string vehicleRegNo)
         {
+            //bool exists = await _context.Vehicles.AnyAsync(v => v.VehicleRegistrationNumber == vehicleRegNo && v.Status == VehicleStatus.Active);
             bool exists = await _context.Vehicles.AnyAsync(v => v.VehicleRegistrationNumber == vehicleRegNo);
             if (exists)
             {

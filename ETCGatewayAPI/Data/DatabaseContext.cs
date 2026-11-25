@@ -38,10 +38,7 @@ namespace ETCGatewayAPI.Data
                 entity.HasKey(e => e.Id);
                 entity.HasIndex(e => e.WalletNo).IsUnique();
 
-                entity.Property(e => e.WalletNo)
-                      .IsRequired()
-                      .HasMaxLength(13)
-                      .IsFixedLength(); // CHAR(13) in PostgreSQL
+                entity.Property(e => e.WalletNo).IsRequired().HasMaxLength(20);
 
                 entity.HasIndex(e => e.MobileNo).IsUnique();
                 entity.Property(e => e.MobileNo).IsRequired().HasMaxLength(20);
