@@ -433,7 +433,9 @@ namespace ETCGatewayAPI.Migrations
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("Active");
 
                     b.Property<DateTime?>("UnregisterDate")
                         .HasColumnType("timestamp without time zone");
@@ -454,6 +456,10 @@ namespace ETCGatewayAPI.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("VehicleRegistrationNumber")
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 'Active'");
 
                     b.HasIndex("WalletId");
 

@@ -73,7 +73,7 @@ namespace EtcMwApi.Services
 
                     // 3. Common Remote Registration
                     await ConfirmRhdRegistrationAsync(
-                        dto.VehicleRegistrationNumber,
+                        vehicle.VehicleRegistrationNumber, // 👈 পরিবর্তন ১: RHD-তে নর্মালাইজড নম্বর যাবে
                         wallet.MobileNo,
                         wallet.WalletNo,
                         dto.CompanyOid,
@@ -91,8 +91,8 @@ namespace EtcMwApi.Services
                         Name = customer.Name,
                         MobileNo = wallet.MobileNo,
                         WalletNo = wallet.WalletNo,
-                        VehicleRegistrationNumber = dto.VehicleRegistrationNumber,
-                        Message = $"Customer : {customer.CustomerId} onboarding completed successfully with wallet : {wallet.WalletNo} and vehicle : {dto.VehicleRegistrationNumber}"
+                        VehicleRegistrationNumber = vehicle.VehicleRegistrationNumber, // 👈 পরিবর্তন ২: রেসপন্স ফিল্ডে নর্মালাইজড নম্বর
+                        Message = $"Customer : {customer.CustomerId} onboarding completed successfully with wallet : {wallet.WalletNo} and vehicle : {vehicle.VehicleRegistrationNumber}" // 👈 পরিবর্তন ৩: মেসেজেও নর্মালাইজড নম্বর
                     };
                 }
                 catch (Exception)
@@ -215,7 +215,7 @@ namespace EtcMwApi.Services
 
                     // ৫. রিমোট RHD রেজিস্ট্রেশন কনফার্ম করা
                     await ConfirmRhdRegistrationAsync(
-                        dto.VehicleRegistrationNumber,
+                        vehicle.VehicleRegistrationNumber,
                         wallet.MobileNo,
                         wallet.WalletNo,
                         dto.CompanyOid,
@@ -348,9 +348,12 @@ namespace EtcMwApi.Services
                 // ২. এক্সটার্নাল RHD ইনকোয়ারি
                 var rhdVehicleData = await FetchAndValidateRhdVehicleAsync(dto.VehicleRegistrationNumber, dto.CompanyOid);
 
+                // Vehicle অবজেক্ট ম্যাপ করে নর্মালাইজড নম্বর তৈরি করা এবং RHD API-তে রেজিস্ট্রেশন সম্পন্ন করা
+                var vehicle = MapToVehicleInformation(dto.VehicleRegistrationNumber, wallet.Id, rhdVehicleData);
+
                 // ৩. RHD API-তে রেজিস্ট্রেশন সম্পন্ন করা
                 await ConfirmRhdRegistrationAsync(
-                    dto.VehicleRegistrationNumber,
+                    vehicle.VehicleRegistrationNumber,
                     wallet.MobileNo,
                     wallet.WalletNo,
                     dto.CompanyOid,
@@ -359,8 +362,6 @@ namespace EtcMwApi.Services
                 // ৪. লোকাল ডাটাবেজে সেভ করা এবং Compensation Logic
                 try
                 {
-                    var vehicle = MapToVehicleInformation(dto.VehicleRegistrationNumber, wallet.Id, rhdVehicleData);
-
                     await _context.Vehicles.AddAsync(vehicle);
                     await _context.SaveChangesAsync();
 
@@ -386,8 +387,7 @@ namespace EtcMwApi.Services
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, "Local DB save failed for vehicle {RegNo} after successful RHD Registration. Initiating RHD Compensation...",
-                        dto.VehicleRegistrationNumber);
+                    _logger.LogError(ex, "Local DB save failed for vehicle {RegNo} after successful RHD Registration. Initiating RHD Compensation...", vehicle.VehicleRegistrationNumber);
 
                     // 6. Compensating Transaction: লোকাল DB ফেল করলে RHD-র রেজিস্ট্রেশন রিভার্ট করা
                     try
@@ -410,7 +410,7 @@ namespace EtcMwApi.Services
                     catch (Exception rollbackEx)
                     {
                         _logger.LogCritical(rollbackEx, "CRITICAL: Exception occurred while trying to compensate/unregister vehicle {RegNo} from RHD.",
-                            dto.VehicleRegistrationNumber);
+                            vehicle.VehicleRegistrationNumber);
                     }
 
                     return new VehicleOnboardingResponseDto
@@ -436,11 +436,15 @@ namespace EtcMwApi.Services
 
         public async Task<VehicleUnregisterResponse> UnregisterVehicleAsync(VehicleUnregisterDto dto)
         {
+            // [UPDATED] ইনপুট স্পেস ও কেস নর্মালাইজেশন
+            string normalizedWalletNo = dto.WalletNo.Trim();
+            string normalizedRegNo = dto.VehicleRegistrationNumber.Trim().ToUpper();
+
             var rdhRequest = new VehicleUnregisterRequest
             {
-                VehicleRegistrationNumber = dto.VehicleRegistrationNumber,
+                VehicleRegistrationNumber = normalizedRegNo,
                 CompanyOid = dto.CompanyOid,
-                WalletNumber = dto.WalletNo,
+                WalletNumber = normalizedWalletNo,
                 Status = 0
             };
 
@@ -450,7 +454,7 @@ namespace EtcMwApi.Services
             if (!result.Success)
             {
                 _logger.LogWarning("RHD Vehicle Unregistration failed for Vehicle: {RegNo}, Message: {Message}",
-                    dto.VehicleRegistrationNumber, result.Message);
+                    normalizedRegNo, result.Message);
 
                 result.HttpCode = result.StatusCode > 0 ? result.StatusCode : 400;
                 result.HttpStatus = "Bad Request";
@@ -461,12 +465,13 @@ namespace EtcMwApi.Services
             using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
-                // Fetch Wallet using WalletNumber
+                // [UPDATED] Fetch Wallet using trimmed WalletNumber
                 var wallet = await _context.Wallets
-                    .FirstOrDefaultAsync(w => w.WalletNo == dto.WalletNo);
+                    .FirstOrDefaultAsync(w => w.WalletNo.Trim() == normalizedWalletNo);
 
                 if (wallet == null)
                 {
+                    await transaction.RollbackAsync();
                     return new VehicleUnregisterResponse
                     {
                         HttpCode = 404,
@@ -478,18 +483,30 @@ namespace EtcMwApi.Services
                     };
                 }
 
-                // Fetch corresponding Vehicle record using WalletId and Registration Number
+                // [UPDATED] Fetch corresponding Active Vehicle record (case-insensitive)
                 var vehicle = await _context.Vehicles
                     .FirstOrDefaultAsync(v => v.WalletId == wallet.Id &&
-                                              v.VehicleRegistrationNumber == dto.VehicleRegistrationNumber &&
+                                              v.VehicleRegistrationNumber.ToUpper() == normalizedRegNo &&
                                               v.Status == VehicleStatus.Active);
 
-                if (vehicle != null)
+                // [UPDATED] Active গাড়ি না পাওয়া গেলে 404 রিটার্ন করা
+                if (vehicle == null)
                 {
-                    // Mark the vehicle as Inactive
-                    vehicle.Status = VehicleStatus.Inactive;
-                    vehicle.UnregisterDate = DateTime.UtcNow;
+                    await transaction.RollbackAsync();
+                    return new VehicleUnregisterResponse
+                    {
+                        HttpCode = 404,
+                        HttpStatus = "Not Found",
+                        StatusCode = 404,
+                        Success = false,
+                        Reason = "NOT_FOUND",
+                        Message = $"Active vehicle {normalizedRegNo} not found under wallet {normalizedWalletNo}."
+                    };
                 }
+
+                // Soft Delete: পূর্বের রেকর্ডটি ইতিহাস হিসেবে রেখে Status = Inactive করা
+                vehicle.Status = VehicleStatus.Inactive;
+                vehicle.UnregisterDate = DateTime.UtcNow;
 
                 // GL settlement queue for refund
                 await ProcessGlSettlementForUnregisterAsync(wallet);
@@ -498,7 +515,7 @@ namespace EtcMwApi.Services
                 await transaction.CommitAsync();
 
                 _logger.LogInformation("Successfully unregistered vehicle {RegNo} and set status to Inactive in local DB.",
-                    dto.VehicleRegistrationNumber);
+                    normalizedRegNo);
 
                 result.HttpCode = 200;
                 result.HttpStatus = "OK";
@@ -511,7 +528,7 @@ namespace EtcMwApi.Services
             {
                 await transaction.RollbackAsync();
                 _logger.LogError(ex, "Failed to update local DB records during vehicle unregistration for RegNo: {RegNo}",
-                    dto.VehicleRegistrationNumber);
+                    normalizedRegNo);
 
                 return new VehicleUnregisterResponse
                 {
@@ -531,7 +548,8 @@ namespace EtcMwApi.Services
 
         private async Task<RhdVehicleDto> FetchAndValidateRhdVehicleAsync(string vehicleRegNo, int companyOid)
         {
-            var checkResult = await _rhdApiService.GetVehicleInformation(vehicleRegNo, companyOid);
+            string normalizedRegNo = vehicleRegNo.Trim().ToUpper();
+            var checkResult = await _rhdApiService.GetVehicleInformation(normalizedRegNo, companyOid);
 
             // ১. RHD API রেসপন্স সফল হয়েছে কিনা যাচাই
             if (!checkResult.Success || checkResult.Data == null)
@@ -615,7 +633,7 @@ namespace EtcMwApi.Services
             {
                 Id = Guid.NewGuid(),
                 WalletId = walletId,
-                VehicleRegistrationNumber = regNo,
+                VehicleRegistrationNumber = regNo.Trim().ToUpper(),
                 // RHD থেকে কোনো ফিল্ড null আসলে সেফ ফলব্যাক বসবে
                 ChassisNo = rhdData.ChassisNo ?? string.Empty,
                 BrtaClass = rhdData.BrtaClass ?? string.Empty,
@@ -642,7 +660,7 @@ namespace EtcMwApi.Services
                 Id = Guid.NewGuid(),
                 CustomerId = customerId,
                 WalletNo = newWalletNo,
-                MobileNo = mobileNo,
+                MobileNo = mobileNo.Trim(),
                 Balance = 0.00m,
                 Currency = "BDT",
                 Status = WalletStatus.Active, // Replaced "Active"
@@ -658,20 +676,37 @@ namespace EtcMwApi.Services
 
         private async Task ValidateMobileNumberAvailabilityAsync(string mobileNo)
         {
-            bool exists = await _context.Wallets.AnyAsync(w => w.MobileNo == mobileNo);
+
+            string normalizedMobile = mobileNo.Trim();
+            bool exists = await _context.Wallets.AnyAsync(w => w.MobileNo == normalizedMobile);
+
             if (exists)
             {
                 throw new InvalidOperationException($"Mobile number {mobileNo} is already registered.");
             }
         }
 
+        //private async Task ValidateLocalVehicleExistenceAsync(string vehicleRegNo)
+        //{
+        //    //bool exists = await _context.Vehicles.AnyAsync(v => v.VehicleRegistrationNumber == vehicleRegNo && v.Status == VehicleStatus.Active);
+        //    bool exists = await _context.Vehicles.AnyAsync(v => v.VehicleRegistrationNumber == vehicleRegNo);
+        //    if (exists)
+        //    {
+        //        throw new InvalidOperationException($"Vehicle registration number {vehicleRegNo} already exists in local DB.");
+        //    }
+        //}
+
         private async Task ValidateLocalVehicleExistenceAsync(string vehicleRegNo)
         {
-            //bool exists = await _context.Vehicles.AnyAsync(v => v.VehicleRegistrationNumber == vehicleRegNo && v.Status == VehicleStatus.Active);
-            bool exists = await _context.Vehicles.AnyAsync(v => v.VehicleRegistrationNumber == vehicleRegNo);
+            string normalizedRegNo = vehicleRegNo.Trim().ToUpper();
+
+            bool exists = await _context.Vehicles.AnyAsync(v =>
+                v.VehicleRegistrationNumber.ToUpper() == normalizedRegNo &&
+                v.Status == VehicleStatus.Active);
+
             if (exists)
             {
-                throw new InvalidOperationException($"Vehicle registration number {vehicleRegNo} already exists in local DB.");
+                throw new InvalidOperationException($"Vehicle registration number {normalizedRegNo} is already active in local DB.");
             }
         }
 

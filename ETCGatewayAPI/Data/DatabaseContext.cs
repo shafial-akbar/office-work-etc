@@ -82,6 +82,16 @@ namespace ETCGatewayAPI.Data
             modelBuilder.Entity<Vehicle>(entity =>
             {
                 entity.HasKey(v => v.Id);
+
+                // Filtered Unique Index:
+                // একটি গাড়ির জন্য শুধুমাত্র একটি Active রেকর্ড অনুমোদিত থাকবে,
+                // তবে আনরেজিস্টার হওয়া একাধিক Inactive রেকর্ড ইতিহাস (Audit Trail) হিসেবে সংরক্ষিত থাকবে।
+                entity.HasIndex(v => v.VehicleRegistrationNumber)
+                      .IsUnique()
+                      .HasFilter("\"Status\" = 'Active'");
+
+                entity.Property(v => v.Status).HasDefaultValue("Active");
+
                 entity.HasOne(v => v.Wallet)
                       .WithMany(w => w.Vehicles)
                       .HasForeignKey(v => v.WalletId)
