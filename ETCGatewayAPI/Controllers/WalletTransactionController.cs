@@ -139,7 +139,7 @@ namespace ETCGatewayAPI.Controllers
             }
         }
 
-        [HttpPost("reconcileToll")]
+        [HttpPost("verifyToll")]
         public async Task<IActionResult> ReconcileToll([FromBody] ReconcileTransactionRequest request)
         {
             if (string.IsNullOrWhiteSpace(request?.PartnerTxnId))
@@ -169,7 +169,7 @@ namespace ETCGatewayAPI.Controllers
             }
         }
 
-        [HttpPost("reconcileTopUp")]
+        [HttpPost("verifyTopUp")]
         public async Task<IActionResult> ReconcileChannel([FromBody] ReconcileTransactionRequest request)
         {
             if (string.IsNullOrWhiteSpace(request?.ReferenceId))

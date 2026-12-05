@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using Etc.Shared.Helpers;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Text.Json.Serialization;
 
@@ -16,7 +17,7 @@ namespace Etc.Shared.Models
         public string VehicleCC { get; set; } = string.Empty;
         public string VehicleColour { get; set; } = string.Empty;
         public string Status { get; set; } = "Active";
-        public DateTime RegisterDate { get; set; } = DateTime.UtcNow;
+        public DateTime RegisterDate { get; set; } = DateTimeHelper.BdNow;
 
         // Fixed: Made Nullable
         public DateTime? UnregisterDate { get; set; }

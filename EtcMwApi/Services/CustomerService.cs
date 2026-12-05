@@ -54,7 +54,7 @@ namespace EtcMwApi.Services
             }
 
             // ৩. টাইমস্ট্যাম্প সেট করা
-            var now = DateTime.UtcNow;
+            var now = DateTimeHelper.BdNow;
             customer.CreatedAt = now;
             customer.UpdatedAt = now;
 
@@ -72,7 +72,7 @@ namespace EtcMwApi.Services
 
         public async Task UpdateAsync(Customer customer)
         {
-            customer.UpdatedAt = DateTime.UtcNow;
+            customer.UpdatedAt = DateTimeHelper.BdNow;
 
             _context.Customers.Update(customer);
             await _context.SaveChangesAsync();

@@ -214,7 +214,7 @@ namespace ETCGatewayAPI.Services
                     ResponseCode = status == "Success" ? "200" : "400",
                     ResponseMessage = errorMessage ?? (status == "Success" ? "Inquiry Successful" : "Inquiry Failed"),
                     RequestTimestamp = requestTime,
-                    ResponseTimestamp = DateTime.UtcNow,
+                    ResponseTimestamp = DateTimeHelper.BdNow,
                     Status = status,
                     SblTxnId = null,
                     AccountNo = accountNo ?? searchKey,

@@ -37,7 +37,7 @@ namespace EtcMwApi.Services
 
                 // Check for valid token in database
                 var existingToken = await _context.ApiTokens
-                    .Where(t => t.Expiry > DateTime.UtcNow)
+                    .Where(t => t.Expiry > DateTimeHelper.BdNow)
                     .OrderByDescending(t => t.Expiry)
                     .FirstOrDefaultAsync();
 
@@ -82,14 +82,14 @@ namespace EtcMwApi.Services
                 }
 
                 
-                var expiry = DateTime.UtcNow.AddHours(_apiSettings.TokenExpiryHours - 1); // Subtract 1 hour as buffer
+                var expiry = DateTimeHelper.BdNow.AddHours(_apiSettings.TokenExpiryHours - 1); // Subtract 1 hour as buffer
 
                 // Save token to database
                 var apiToken = new ApiToken
                 {
                     Token = token,
                     Expiry = expiry,
-                    CreatedAt = DateTime.UtcNow
+                    CreatedAt = DateTimeHelper.BdNow
                 };
 
                 _context.ApiTokens.Add(apiToken);

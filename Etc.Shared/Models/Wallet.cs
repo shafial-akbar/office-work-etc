@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Etc.Shared.Helpers;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -24,8 +25,8 @@ namespace Etc.Shared.Models
         public string CompanyName { get; set; } = "SONALI BANK PLC";
         public string Type { get; set; } = "BANK";
 
-        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-        public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime CreatedAt { get; set; } = DateTimeHelper.BdNow;
+        public DateTime UpdatedAt { get; set; } = DateTimeHelper.BdNow;
 
         [JsonIgnore]
         public Customer Customer { get; set; } = null!;

@@ -1,4 +1,8 @@
-﻿using ETCGatewayAPI.Data;
+﻿global using Etc.Shared.Helpers;
+using Microsoft.AspNetCore.Mvc.ApplicationParts;
+using Microsoft.AspNetCore.Mvc.Controllers;
+using System.Reflection;
+using ETCGatewayAPI.Data;
 using ETCGatewayAPI.Services;
 using Etc.Shared.DTOs;
 using Etc.Shared.Interfaces;
@@ -7,7 +11,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
-using Microsoft.OpenApi.Models;
 using Serilog;
 using System.Text;
 using System;
@@ -18,11 +21,15 @@ AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
 
 // WebApplicationBuilder ইন্সট্যান্স তৈরি ও অ্যাপ্লিকেশনের সার্ভিস কনফিগারেশন সূচনা
 var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.AddServerHeader = false;
+});
 
 // =========================================================================
 // 1. DATABASE CONFIGURATION (PostgreSQL Engine Setup)
 // =========================================================================
-// appsettings.json থেকে ConnectionString নিয়ে Entity Framework Core-এর মাধ্যমে PostgreSQL সংযোগ যুক্ত করা হচ্ছে
+// appsettings.json থেকে ConnectionString নিয়ে Entity Framework Core-এর মাধ্যমে PostgreSQL সংযোগ যুক্ত করা হচ্ছে
 builder.Services.AddDbContext<DatabaseContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
@@ -40,7 +47,7 @@ builder.Services.AddScoped<IWalletTransactionService, WalletTransactionService>(
 // =========================================================================
 // 3. SECURITY & AUTHENTICATION (JWT Bearer Token Validation)
 // =========================================================================
-// ইনকামিং HTTP রিকোয়েস্টের সাথে প্রেরিত JWT Bearer টোকেন যাচাইকরণের নিয়মাবলী কনফিগার করা হচ্ছে
+// ইনকামিং HTTP রিকোয়েস্টের সাথে প্রেরিত JWT Bearer টোকেন যাচাইকরণের নিয়মাবলী কনফিগার করা হচ্ছে
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
@@ -48,7 +55,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         {
             ValidateIssuer = true,                                            // টোকেন ইস্যুকারী সিগনেচার যাচাই
             ValidateAudience = true,                                          // ক্লায়েন্ট বা গ্রহীতার সিগনেচার যাচাই
-            ValidateLifetime = true,                                          // টোকেনের মেয়াদের সময়সীমা যাচাই
+            ValidateLifetime = true,                                          // টোকেনের মেয়াদের সময়সীমা যাচাই
             ValidateIssuerSigningKey = true,                                  // গোপন সিক্রেট কি (Secret Key) সিগনেচার ম্যাচিং যাচাই
             ValidIssuer = builder.Configuration["Jwt:Issuer"],                 // অনুমোদিত ইস্যুকারী ডোমেইন/নাম
             ValidAudience = builder.Configuration["Jwt:Audience"],             // অনুমোদিত অডিয়েন্স ডোমেইন/নাম
@@ -61,68 +68,54 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 // =========================================================================
 // 4. STRUCTURED LOGGING CONFIGURATION (Serilog Setup)
 // =========================================================================
-// অ্যাপ্লিকেশনের ইভেন্ট এবং এরর ফাইল-ভিত্তিক অডিটিংয়ের জন্য Serilog কনফিগারেশন (দৈনিক রোটেটিং ফাইল অপশনসহ)
+// অ্যাপ্লিকেশনের ইভেন্ট এবং এরর ফাইল-ভিত্তিক অডিটিংয়ের জন্য Serilog কনফিগারেশন (দৈনিক রোটেটিং ফাইল অপশনসহ)
 Log.Logger = new LoggerConfiguration()
     .WriteTo.File("logs/etcmiddleware-.log", rollingInterval: RollingInterval.Day)
     .CreateLogger();
 
-// ডিফল্ট ASP.NET Core প্রোভাইডারের জায়গায় Serilog সেটআপ যুক্ত করা
+// ডিফল্ট ASP.NET Core প্রোভাইডারের জায়গায় Serilog সেটআপ যুক্ত করা
 builder.Host.UseSerilog();
 
 
 // =========================================================================
-// 5. API CONTROLLERS & OPENAPI/SWAGGER DOCUMENTATION SETUP
+// 5. API CONTROLLERS SETUP (Swagger Disabled)
 // =========================================================================
-// কন্ট্রোলার সার্ভিসেস এবং এন্ডপয়েন্ট এক্সপ্লোরার রেজিস্টার
-builder.Services.AddControllers();
-builder.Services.AddEndpointsApiExplorer();
+// কন্ট্রোলার সার্ভিসেস রেজিস্টার (Swagger UI বন্ধ রাখার জন্য AddSwaggerGen বাদ দেওয়া হয়েছে)
 
-// Swagger UI ডকুমেন্টেশন কনফিগারেশন (JWT Bearer Token দিয়ে টেস্ট করার অপশনসহ)
-builder.Services.AddSwaggerGen(c =>
-{
-    c.SwaggerDoc("v1", new OpenApiInfo { Title = "ETC Middleware API", Version = "v1" });
-
-    // 👈 Route Conflict (Duplicate GET api/check-account) সমাধানের জন্য এই লাইনটি যুক্ত করুন
-    c.ResolveConflictingActions(apiDescriptions => apiDescriptions.First());
-
-    // Swagger UI-তে Authorization Header এনাবল করার জন্য সিকিউরিটি ডেফিনিশন যুক্তকরণ
-    c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+// (API ও Razor View দুটিই একসাথে কাজ করবে)
+builder.Services.AddControllersWithViews()
+    .ConfigureApplicationPartManager(apm =>
     {
-        Description = "JWT Authorization header using the Bearer scheme (e.g., 'Bearer <your_token>')",
-        Name = "Authorization",
-        In = ParameterLocation.Header,
-        Type = SecuritySchemeType.ApiKey,
-        Scheme = "Bearer"
+        apm.FeatureProviders.Add(new ExcludeMwHomeControllerProvider());
     });
 
-    // মেথড বা কন্ট্রোলার টেস্ট করার সময় ডাইনামিকালি Bearer টোকেন পাস করার স্কিম লিংক করা
-    c.AddSecurityRequirement(new OpenApiSecurityRequirement
-    {
-        {
-            new OpenApiSecurityScheme
-            {
-                Reference = new OpenApiReference
-                {
-                    Type = ReferenceType.SecurityScheme,
-                    Id = "Bearer"
-                }
-            },
-            new string[] {}
-        }
-    });
-});
 
 // =========================================================================
 // 6. PIPELINE & MIDDLEWARE EXECUTION BUILD
 // =========================================================================
 var app = builder.Build();
 
-// শুধুমাত্র ডেভলপমেন্ট এনভায়রনমেন্টে Swagger ডকুমেন্টেশন ভিজ্যুয়ালাইজ করার পাইপলাইন
-if (app.Environment.IsDevelopment())
+// [DISABLED] /swagger/index.html যেন কোনোভাবেই ওপেন না হয় সেজন্য Swagger মিডলওয়্যার বন্ধ রাখা হয়েছে
+// if (app.Environment.IsDevelopment())
+// {
+//     app.UseSwagger();
+//     app.UseSwaggerUI();
+// }
+
+// Security Headers যুক্তকরণ (TekDetect / Security Audit-এর জন্য)
+app.Use(async (context, next) =>
 {
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
+    context.Response.Headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains";
+    context.Response.Headers["X-Frame-Options"] = "DENY";
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    context.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()";
+    // 'unsafe-inline' রাখা হয়েছে যাতে Views/Home/Index.cshtml-এর CSS ব্লক না হয়
+    context.Response.Headers["Content-Security-Policy"] =
+        "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none';";
+
+    await next();
+});
 
 // HTTP রিকোয়েস্ট নিরাপদ HTTPS প্রোটোকলে রিডাইরেক্ট করা
 app.UseHttpsRedirection();
@@ -133,11 +126,25 @@ app.UseRouting();
 app.UseCors();
 
 // মিডলওয়্যার পাইপলাইন আর্কিটেকচার (Authentication অবশ্যই Authorization-এর পূর্বে থাকতে হবে)
-app.UseAuthentication();  // রিকোয়েস্ট থেকে ইউজার বা ক্লায়েন্টের পরিচয় সনাক্তকরণ
+app.UseAuthentication();  // রিকোয়েস্ট থেকে ইউজার বা ক্লায়েন্টের পরিচয় সনাক্তকরণ
 app.UseAuthorization();   // শনাক্তকৃত ইউজারের নির্দিষ্ট মেথড অ্যাক্সেসের অধিকার যাচাই
 
-// এন্ডপয়েন্ট হিসেবে সকল API কন্ট্রোলার রাউটিং ম্যাপ করা
+// এন্ডপয়েন্ট হিসেবে সকল API কন্ট্রোলার রাউটিং ম্যাপ করা
 app.MapControllers();
 
 // অ্যাপ্লিকেশন চালুকরণ
 app.Run();
+
+internal class ExcludeMwHomeControllerProvider : IApplicationFeatureProvider<ControllerFeature>
+{
+    public void PopulateFeature(IEnumerable<ApplicationPart> parts, ControllerFeature feature)
+    {
+        var mwHomeController = feature.Controllers
+            .FirstOrDefault(c => c.FullName == "EtcMwApi.Controllers.HomeController");
+
+        if (mwHomeController != null)
+        {
+            feature.Controllers.Remove(mwHomeController);
+        }
+    }
+}

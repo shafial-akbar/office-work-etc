@@ -1,0 +1,144 @@
+﻿@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ETC Gateway API</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f4f6f9;
+            color: #1e293b;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .card {
+            background: #ffffff;
+            max-width: 720px;
+            width: 100%;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+            overflow: hidden;
+            border-top: 5px solid #0d6efd;
+        }
+        .header {
+            padding: 28px 32px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .header h1 {
+            font-size: 1.6rem;
+            color: #0f172a;
+        }
+        .header p {
+            font-size: 0.9rem;
+            color: #64748b;
+            margin-top: 4px;
+        }
+        .badge {
+            background: #dcfce7;
+            color: #166534;
+            font-size: 0.8rem;
+            font-weight: 600;
+            padding: 6px 14px;
+            border-radius: 999px;
+        }
+        .content {
+            padding: 28px 32px;
+        }
+        .content h2 {
+            font-size: 1.05rem;
+            color: #334155;
+            margin-bottom: 16px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+            gap: 14px;
+        }
+        .feature {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 14px 16px;
+        }
+        .feature h3 {
+            font-size: 0.98rem;
+            color: #0d6efd;
+            margin-bottom: 6px;
+        }
+        .feature p {
+            font-size: 0.86rem;
+            color: #475569;
+            line-height: 1.45;
+        }
+        .footer {
+            background: #f8fafc;
+            padding: 14px 32px;
+            border-top: 1px solid #e2e8f0;
+            font-size: 0.82rem;
+            color: #64748b;
+            display: flex;
+            justify-content: space-between;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="header">
+            <div>
+                <h1>ETC Gateway API</h1>
+                <p>Electronic Toll Collection Middleware &amp; Payment Gateway Service</p>
+            </div>
+            <span class="badge">&#9679; Service Operational</span>
+        </div>
+        <div class="content">
+            <h2>Core Functionalities</h2>
+            <div class="grid">
+                <div class="feature">
+                    <h3>1. Customer &amp; Wallet Inquiry</h3>
+                    <p>Verify customer account details, virtual wallet balance, status, and linked vehicle profiles.</p>
+                </div>
+                <div class="feature">
+                    <h3>2. Real-Time Toll Deduction</h3>
+                    <p>Process automated toll plaza transactions and instant wallet debits across partner channels.</p>
+                </div>
+                <div class="feature">
+                    <h3>3. Transaction Reversal</h3>
+                    <p>Handle erroneous or duplicate toll deductions with atomic balance restoration and audit logs.</p>
+                </div>
+                <div class="feature">
+                    <h3>4. Multi-Channel Reconciliation</h3>
+                    <p>Reconcile toll payments and wallet top-up settlements across banking and MFS channels.</p>
+                </div>
+                <div class="feature">
+                    <h3>5. Transaction Reporting</h3>
+                    <p>Generate channel-wise transaction summaries, settlement logs, and historical statements.</p>
+                </div>
+                <div class="feature">
+                    <h3>6. JWT Bearer Security</h3>
+                    <p>Enforce token-based authentication, strict role authorization, and structured request auditing.</p>
+                </div>
+            </div>
+        </div>
+        <div class="footer">
+            <span>Sonali Bank PLC &mdash; IT Division</span>
+            <span>API Documentation UI: Disabled</span>
+        </div>
+    </div>
+</body>
+</html>

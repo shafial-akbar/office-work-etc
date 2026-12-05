@@ -43,7 +43,7 @@ namespace EtcMwApi.Services
                     RequestQuery = request.QueryString.Value,
                     RequestHeaders = JsonSerializer.Serialize(request.Headers),
                     RequestPayload = body,
-                    RequestTime = DateTime.UtcNow,
+                    RequestTime = DateTimeHelper.BdNow,
                     ClientIp = _httpContextAccessor.HttpContext?.Connection?.RemoteIpAddress?.ToString(),
                     UserAgent = request.Headers["User-Agent"].ToString()
                 };
@@ -71,7 +71,7 @@ namespace EtcMwApi.Services
                 if (logEntry == null) return;
 
                 logEntry.ResponsePayload = JsonSerializer.Serialize(response);
-                logEntry.ResponseTime = DateTime.UtcNow;
+                logEntry.ResponseTime = DateTimeHelper.BdNow;
 
                 if (logEntry.RequestTime != default)
                 {

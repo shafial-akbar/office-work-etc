@@ -36,7 +36,7 @@ namespace ETCGatewayAPI.Services
         public async Task<TopUpResponse> TopUpWalletAsync(TopUpRequest request)
         {
             using var dbTransaction = await _context.Database.BeginTransactionAsync();
-            var requestTime = DateTime.UtcNow;
+            var requestTime = DateTimeHelper.BdNow;
 
             try
             {
@@ -101,7 +101,7 @@ namespace ETCGatewayAPI.Services
 
                 // ১.৩ Topup todayCount
                 var todayCount = await _context.DoTransactions.CountAsync(t => t.WalletId == wallet.Id
-                    && t.BankTxnDate.Date == DateTime.UtcNow.Date
+                    && t.BankTxnDate.Date == DateTimeHelper.BdNow.Date
                     && t.TranStatus == TranStatus.Success);
 
                 if (todayCount >= TopUpLimits.MaxDailyTopUpCount)
@@ -144,8 +144,8 @@ namespace ETCGatewayAPI.Services
                     ChannelTransactionDate = DateTimeHelper.ParseToDateTime(request.ChannelTransactionDate),
                     TranMode = TranMode.Credit,
                     SourceChannel = request.SourceChannel,
-                    BankTxnId = $"{DateTime.UtcNow:yyMMddHHmmss}{Random.Shared.Next(100000, 999999)}",
-                    BankTxnDate = DateTime.UtcNow,
+                    BankTxnId = $"{DateTimeHelper.BdNow:yyMMddHHmmss}{Random.Shared.Next(100000, 999999)}",
+                    BankTxnDate = DateTimeHelper.BdNow,
                     TranStatus = TranStatus.Success,
                     SettlStatus = SettlementStatus.Pending,
                     ResponseCode = "200",
@@ -156,7 +156,7 @@ namespace ETCGatewayAPI.Services
 
                 // ৩. ওয়ালেট ব্যালেন্স আপডেট
                 wallet.Balance += request.TransactionAmount;
-                wallet.UpdatedAt = DateTime.UtcNow;
+                wallet.UpdatedAt = DateTimeHelper.BdNow;
 
                 decimal balanceAfter = wallet.Balance;
 
@@ -532,7 +532,7 @@ namespace ETCGatewayAPI.Services
         public async Task<DoTransactionResponse> DeductTollAsync(DoTransactionRequest request)
         {
             using var dbTransaction = await _context.Database.BeginTransactionAsync();
-            var requestTime = DateTime.UtcNow;
+            var requestTime = DateTimeHelper.BdNow;
 
             try
             {
@@ -617,8 +617,8 @@ namespace ETCGatewayAPI.Services
                     RefNo4 = request.RefNo4,
                     RefNo5 = request.RefNo5,
                     TranMode = TranMode.Debit,
-                    BankTxnId = $"{DateTime.UtcNow:yyMMddHHmmss}{Random.Shared.Next(100000, 999999)}",
-                    BankTxnDate = DateTime.UtcNow,
+                    BankTxnId = $"{DateTimeHelper.BdNow:yyMMddHHmmss}{Random.Shared.Next(100000, 999999)}",
+                    BankTxnDate = DateTimeHelper.BdNow,
                     TranStatus = TranStatus.Success,
                     SettlStatus = SettlementStatus.Pending,
                     ResponseCode = "200",
@@ -629,7 +629,7 @@ namespace ETCGatewayAPI.Services
 
                 // ৩. ব্যালেন্স ডিডাক্ট
                 wallet.Balance -= request.TransactionAmount;
-                wallet.UpdatedAt = DateTime.UtcNow;
+                wallet.UpdatedAt = DateTimeHelper.BdNow;
 
                 decimal balanceAfter = wallet.Balance;
 
@@ -700,7 +700,7 @@ namespace ETCGatewayAPI.Services
         public async Task<DoTransactionResponse> ReverseTollAsync(ReverseTransactionRequest request)
         {
             using var dbTransaction = await _context.Database.BeginTransactionAsync();
-            var requestTime = DateTime.UtcNow;
+            var requestTime = DateTimeHelper.BdNow;
 
             try
             {
@@ -883,7 +883,7 @@ namespace ETCGatewayAPI.Services
                 originalTxn.ResponseMessage = "Transaction Reversed";
 
                 // ৮. নতুন Reversal Transaction আইডি তৈরি
-                string newReversalBankTxnId = $"{DateTime.UtcNow:yyMMddHHmmss}{Random.Shared.Next(100000, 999999)}_REV";
+                string newReversalBankTxnId = $"{DateTimeHelper.BdNow:yyMMddHHmmss}{Random.Shared.Next(100000, 999999)}_REV";
 
                 // ৯. DoTransactions টেবিলে নতুন Credit Reversal এন্ট্রি তৈরি করা
                 var newReversalTxn = new DoTransaction
@@ -906,7 +906,7 @@ namespace ETCGatewayAPI.Services
 
                 // ১০. ওয়ালেটে ব্যালেন্স রিফান্ড/ক্রেডিট
                 wallet.Balance += request.TransactionAmount;
-                wallet.UpdatedAt = DateTime.UtcNow;
+                wallet.UpdatedAt = DateTimeHelper.BdNow;
 
                 decimal balanceAfter = wallet.Balance;
 
@@ -977,7 +977,7 @@ namespace ETCGatewayAPI.Services
         // ৩. ট্রানজেকশন রিকনসিলিয়েশন (Reconciliation & Idempotency Audit)
         public async Task<ReconcileTransactionResponse> ReconcileTransactionAsync(ReconcileTransactionRequest request)
         {
-            var requestTime = DateTime.UtcNow;
+            var requestTime = DateTimeHelper.BdNow;
 
             // ১. প্রাথমিক ভ্যালিডেশন ও স্পেস ক্লিনিং
             string? partnerTxnId = request.PartnerTxnId?.Trim();

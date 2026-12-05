@@ -2,6 +2,7 @@
 using System.ComponentModel.DataAnnotations.Schema;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
+using Etc.Shared.Helpers;
 
 namespace Etc.Shared.Models
 {
@@ -16,10 +17,10 @@ namespace Etc.Shared.Models
         public DateTime? DateOfBirth { get; set; }
         public string? FatherName { get; set; }
         public string? MotherName { get; set; }
-        public DateTime RegistrationDate { get; set; } = DateTime.UtcNow;
+        public DateTime RegistrationDate { get; set; } = DateTimeHelper.BdNow;
         public string Status { get; set; } = "Active";
-        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-        public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime CreatedAt { get; set; } = DateTimeHelper.BdNow;
+        public DateTime UpdatedAt { get; set; } = DateTimeHelper.BdNow;
 
         // Fixed: Collection Initialized
         [JsonIgnore]

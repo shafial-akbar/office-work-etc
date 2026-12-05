@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Threading.Tasks;
+using Etc.Shared.Constants;
 using Etc.Shared.DTOs;
 using Etc.Shared.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -25,6 +26,40 @@ namespace ETCGatewayAPI.Controllers
         [HttpGet("report")]
         public async Task<IActionResult> GetReport([FromQuery] ReportRequest request)
         {
+            try
+            {
+                var result = await _reportService.GetReportAsync(request);
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error generating report");
+                return StatusCode(500, new { Message = ex.Message });
+            }
+        }
+
+        [HttpGet("tollReport")]
+        public async Task<IActionResult> GetTollReport([FromQuery] ReportRequest request)
+        {
+            request.TranMode = TranMode.Debit;
+
+            try
+            {
+                var result = await _reportService.GetReportAsync(request);
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error generating report");
+                return StatusCode(500, new { Message = ex.Message });
+            }
+        }
+
+        [HttpGet("topUpReport")]
+        public async Task<IActionResult> GetTopUpReport([FromQuery] ReportRequest request)
+        {
+            request.TranMode = TranMode.Credit;
+
             try
             {
                 var result = await _reportService.GetReportAsync(request);

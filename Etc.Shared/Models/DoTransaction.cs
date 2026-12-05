@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using Etc.Shared.Helpers;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Text.Json.Serialization;
 
@@ -49,7 +50,7 @@ namespace Etc.Shared.Models
         public string? OriginalBankTxnId { get; set; } = string.Empty;        
 
         [Required]
-        public DateTime BankTxnDate { get; set; } = DateTime.UtcNow;
+        public DateTime BankTxnDate { get; set; } = DateTimeHelper.BdNow;
 
         [Required(ErrorMessage = "Transaction Status is required.")]
         [RegularExpression("^(New|Pending|Processing|Success|Failed|Reversed|Refunded|Disputed|Settled)$", ErrorMessage = "Invalid TranStatus. Allowed values are: New, Pending, Processing, Success, Failed, Reversed, Refunded, Disputed, Settled")]

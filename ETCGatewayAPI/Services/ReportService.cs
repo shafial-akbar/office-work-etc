@@ -142,7 +142,7 @@ namespace ETCGatewayAPI.Services
             try
             {
                 // ১. তারিখ রেঞ্জ নির্ধারণ
-                DateTime effectiveToDate = (toDate ?? asOfDate ?? DateTime.UtcNow).Date;
+                DateTime effectiveToDate = (toDate ?? asOfDate ?? DateTimeHelper.BdNow).Date;
                 DateTime toDateExclusive = effectiveToDate.AddDays(1);
                 DateTime? effectiveFromDate = fromDate?.Date;
 

@@ -62,7 +62,7 @@ namespace ETCAdminUI.Services
                 }
 
                 // ৩. ইউনিক BatchProcessId তৈরি
-                string batchProcessId = $"{DateTime.UtcNow:yyMMddHHmmss}{Random.Shared.Next(100, 999)}";
+                string batchProcessId = $"{DateTimeHelper.BdNow:yyMMddHHmmss}{Random.Shared.Next(100, 999)}";
 
                 List<DoTransaction> transactionsToProcess = new();
 
@@ -201,7 +201,7 @@ namespace ETCAdminUI.Services
                     ProcessBrCode = request.BrCode,
                     ProcessedBy = request.UserId,
                     SettlementOperation = operation,
-                    ProcessedAt = DateTime.UtcNow
+                    ProcessedAt = DateTimeHelper.BdNow
                 };
 
                 await _context.Settlements.AddAsync(settlementRecord);
@@ -312,8 +312,8 @@ namespace ETCAdminUI.Services
 
                     if (cbsResponse.Status == "200" || cbsResponse.Status == "1004")
                     {
-                        DateTime settledTime = DateTime.UtcNow;
-                        DateTime localNow = DateTime.Now;
+                        DateTime settledTime = DateTimeHelper.BdNow;
+                        DateTime localNow = DateTimeHelper.BdNow;
 
                         // Settlements মাস্টার টেবিল আপডেট
                         settleRecord.CBSResponse = JsonConvert.SerializeObject(cbsResponse);
@@ -342,8 +342,8 @@ namespace ETCAdminUI.Services
                 // ৬. TopUp Operation প্রসেসিং (CBS Voucher ছাড়া সরাসরি Settled)
                 else
                 {
-                    DateTime settledTime = DateTime.UtcNow;
-                    DateTime localNow = DateTime.Now;
+                    DateTime settledTime = DateTimeHelper.BdNow;
+                    DateTime localNow = DateTimeHelper.BdNow;
 
                     // Settlements মাস্টার টেবিল আপডেট
                     settleRecord.SettledBy = request.UserId;

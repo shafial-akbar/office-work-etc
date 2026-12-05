@@ -1,4 +1,5 @@
-﻿using ETCAdminUI.Data;
+﻿global using Etc.Shared.Helpers;
+using ETCAdminUI.Data;
 using ETCAdminUI.Models;
 using Microsoft.EntityFrameworkCore;
 using Etc.Shared.Interfaces;

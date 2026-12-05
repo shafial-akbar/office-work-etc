@@ -43,7 +43,7 @@ namespace EtcMwApi.Services
                 using var transaction = await _context.Database.BeginTransactionAsync();
                 try
                 {
-                    var now = DateTime.UtcNow;
+                    var now = DateTimeHelper.BdNow;
 
                     var customer = new Customer
                     {
@@ -130,7 +130,7 @@ namespace EtcMwApi.Services
                 await FetchAndValidateRhdVehicleAsync(dto.VehicleRegistrationNumber, dto.CompanyOid);
 
                 // ৪. ইউনিক OTP Reference ID তৈরি
-                string refId = $"ETC{DateTime.UtcNow:yyMMddHHmmss}{Random.Shared.Next(1000, 9999)}";
+                string refId = $"ETC{DateTimeHelper.BdNow:yyMMddHHmmss}{Random.Shared.Next(1000, 9999)}";
 
                 // ৫. SBL OTP সার্ভিসের মাধ্যমে SMS প্রেরণ
                 var otpResult = await _otpService.SendOtpAsync(dto.NewMobileNo, refId);
@@ -238,7 +238,7 @@ namespace EtcMwApi.Services
                         BrtaClass = vehicle.BrtaClass,
                         RhdClass = vehicle.RhdClass,
                         ChassisNo = vehicle.ChassisNo,
-                        AddedAt = DateTime.UtcNow,
+                        AddedAt = DateTimeHelper.BdNow,
                         Message = $"Vehicle : {vehicle.VehicleRegistrationNumber} successfully registered and added to wallet : {wallet.WalletNo}"
                     };
                 }
@@ -310,7 +310,7 @@ namespace EtcMwApi.Services
         //                BrtaClass = vehicle.BrtaClass,
         //                RhdClass = vehicle.RhdClass,
         //                ChassisNo = vehicle.ChassisNo,
-        //                AddedAt = DateTime.UtcNow,
+        //                AddedAt = DateTimeHelper.BdNow,
         //                Message = $"Vehicle : {vehicle.VehicleRegistrationNumber} successfully registered and added to wallet : {wallet.WalletNo}"
         //            };
         //        }
@@ -381,7 +381,7 @@ namespace EtcMwApi.Services
                         BrtaClass = vehicle.BrtaClass,
                         RhdClass = vehicle.RhdClass,
                         ChassisNo = vehicle.ChassisNo,
-                        AddedAt = DateTime.UtcNow,
+                        AddedAt = DateTimeHelper.BdNow,
                         Message = $"Vehicle : {vehicle.VehicleRegistrationNumber} successfully registered and added to wallet : {wallet.WalletNo}"
                     };
                 }
@@ -506,7 +506,7 @@ namespace EtcMwApi.Services
 
                 // Soft Delete: পূর্বের রেকর্ডটি ইতিহাস হিসেবে রেখে Status = Inactive করা
                 vehicle.Status = VehicleStatus.Inactive;
-                vehicle.UnregisterDate = DateTime.UtcNow;
+                vehicle.UnregisterDate = DateTimeHelper.BdNow;
 
                 // GL settlement queue for refund
                 await ProcessGlSettlementForUnregisterAsync(wallet);
@@ -642,7 +642,7 @@ namespace EtcMwApi.Services
                 // কালার নাল বা ফাঁকা আসলে "N/A" বা ডিফল্ট মান বসবে
                 VehicleColour = string.IsNullOrWhiteSpace(rhdData.VehicleColour)? "N/A" : rhdData.VehicleColour,
                 Status = VehicleStatus.Active,
-                RegisterDate = DateTime.UtcNow
+                RegisterDate = DateTimeHelper.BdNow
             };
         }
 
@@ -666,8 +666,8 @@ namespace EtcMwApi.Services
                 Status = WalletStatus.Active, // Replaced "Active"
                 CompanyName = "SONALI BANK PLC",
                 Type = WalletType.Bank, // Replaced "BANK"
-                CreatedAt = DateTime.UtcNow,
-                UpdatedAt = DateTime.UtcNow
+                CreatedAt = DateTimeHelper.BdNow,
+                UpdatedAt = DateTimeHelper.BdNow
             };
 
             await _context.Wallets.AddAsync(wallet);

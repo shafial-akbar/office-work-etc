@@ -57,7 +57,7 @@ namespace EtcMwApi.Services
             }
 
             // ২. টাইমস্ট্যাম্প সেট করা
-            var now = DateTime.UtcNow;
+            var now = DateTimeHelper.BdNow;
             wallet.CreatedAt = now;
             wallet.UpdatedAt = now;
 
@@ -71,7 +71,7 @@ namespace EtcMwApi.Services
 
         public async Task UpdateAsync(Wallet wallet)
         {
-            wallet.UpdatedAt = DateTime.UtcNow;
+            wallet.UpdatedAt = DateTimeHelper.BdNow;
 
             _context.Wallets.Update(wallet);
             await _context.SaveChangesAsync();

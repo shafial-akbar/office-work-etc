@@ -54,7 +54,7 @@ namespace EtcMwApi.Services
 
             if (vehicle.RegisterDate == default)
             {
-                vehicle.RegisterDate = DateTime.UtcNow;
+                vehicle.RegisterDate = DateTimeHelper.BdNow;
             }
 
             await _context.Vehicles.AddAsync(vehicle);

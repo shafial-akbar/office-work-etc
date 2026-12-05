@@ -1,4 +1,5 @@
-﻿using System.Net.Http.Headers;
+﻿global using Etc.Shared.Helpers;
+using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Text;
 
@@ -7,6 +8,7 @@ using EtcMwApi.Data;
 using EtcMwApi.Services;
 using Etc.Shared.DTOs;
 using Etc.Shared.Interfaces;
+
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
@@ -20,7 +22,12 @@ using Serilog;
 // Npgsql স্বয়ংক্রিয়ভাবে Unspecified তারিখগুলোকে PostgreSQL-এ সেভ করতে দেবে।
 AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
 
+// WebApplicationBuilder ইন্সট্যান্স তৈরি ও অ্যাপ্লিকেশনের সার্ভিস কনফিগারেশন সূচনা
 var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.AddServerHeader = false;
+});
 
 // =========================================================================
 // 1. DATABASE CONFIGURATION (PostgreSQL)
@@ -88,7 +95,8 @@ builder.Services.AddHttpContextAccessor();
 // =========================================================================
 // 4. CONTROLLERS & CORS CONFIGURATION
 // =========================================================================
-builder.Services.AddControllers();
+// (API ও Razor View দুটিই একসাথে কাজ করবে)
+builder.Services.AddControllersWithViews();
 
 builder.Services.AddCors(options =>
 {
@@ -104,43 +112,43 @@ builder.Services.AddCors(options =>
 builder.Services.AddAuthorization();
 
 // =========================================================================
-// 6. SWAGGER / OPENAPI CONFIGURATION (Basic Auth Schema)
+// 6. SWAGGER / OPENAPI CONFIGURATION [DISABLED]
 // =========================================================================
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen(c =>
-{
-    c.SwaggerDoc("v1", new OpenApiInfo
-    {
-        Title = "Vehicle Information Middleware API",
-        Version = "v1",
-        Description = "Middleware API for handling ETC transactions and RHD integrations"
-    });
-
-    // Basic Authentication setup for Swagger UI
-    c.AddSecurityDefinition("basic", new OpenApiSecurityScheme
-    {
-        Name = "Authorization",
-        Type = SecuritySchemeType.Http,
-        Scheme = "basic",
-        In = ParameterLocation.Header,
-        Description = "Basic Authorization header (Username & Password)"
-    });
-
-    c.AddSecurityRequirement(new OpenApiSecurityRequirement
-    {
-        {
-            new OpenApiSecurityScheme
-            {
-                Reference = new OpenApiReference
-                {
-                    Type = ReferenceType.SecurityScheme,
-                    Id = "basic"
-                }
-            },
-            Array.Empty<string>()
-        }
-    });
-});
+// builder.Services.AddEndpointsApiExplorer();
+// builder.Services.AddSwaggerGen(c =>
+// {
+//     c.SwaggerDoc("v1", new OpenApiInfo
+//     {
+//         Title = "Vehicle Information Middleware API",
+//         Version = "v1",
+//         Description = "Middleware API for handling ETC transactions and RHD integrations"
+//     });
+//
+//     // Basic Authentication setup for Swagger UI
+//     c.AddSecurityDefinition("basic", new OpenApiSecurityScheme
+//     {
+//         Name = "Authorization",
+//         Type = SecuritySchemeType.Http,
+//         Scheme = "basic",
+//         In = ParameterLocation.Header,
+//         Description = "Basic Authorization header (Username & Password)"
+//     });
+//
+//     c.AddSecurityRequirement(new OpenApiSecurityRequirement
+//     {
+//         {
+//             new OpenApiSecurityScheme
+//             {
+//                 Reference = new OpenApiReference
+//                 {
+//                     Type = ReferenceType.SecurityScheme,
+//                     Id = "basic"
+//                 }
+//             },
+//             Array.Empty<string>()
+//         }
+//     });
+// });
 
 // =========================================================================
 // 7. LOGGING CONFIGURATION (Serilog)
@@ -156,12 +164,26 @@ builder.Host.UseSerilog();
 // =========================================================================
 var app = builder.Build();
 
-// Enable Swagger in both Development and Production environments
-app.UseSwagger();
-app.UseSwaggerUI(c =>
+// Security Headers যুক্তকরণ (সকল রেসপন্সে যেন হেডারগুলো থাকে সেজন্য পাইপলাইনের শুরুতে রাখা হয়েছে)
+app.Use(async (context, next) =>
 {
-    c.SwaggerEndpoint("/swagger/v1/swagger.json", "ETC Middleware API v1");
+    context.Response.Headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains";
+    context.Response.Headers["X-Frame-Options"] = "DENY";
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    context.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()";
+    context.Response.Headers["Content-Security-Policy"] =
+        "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none';";
+
+    await next();
 });
+
+// [DISABLED] Swagger UI and JSON endpoint disabled in all environments
+// app.UseSwagger();
+// app.UseSwaggerUI(c =>
+// {
+//     c.SwaggerEndpoint("/swagger/v1/swagger.json", "ETC Middleware API v1");
+// });
 
 // Global Middleware Pipeline
 app.UseCors("AllowAll");
@@ -174,8 +196,6 @@ app.UseMiddleware<BasicAuthMiddleware>();
 // Security Middlewares (Order is important)
 app.UseAuthentication();
 app.UseAuthorization();
-
-
 
 // Map Controller Endpoints
 app.MapControllers();

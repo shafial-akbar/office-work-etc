@@ -16,6 +16,13 @@ namespace EtcMwApi.Auth
 
         public async Task Invoke(HttpContext context)
         {
+            var endpoint = context.GetEndpoint();
+            if (endpoint?.Metadata?.GetMetadata<Microsoft.AspNetCore.Authorization.IAllowAnonymous>() != null)
+            {
+                await _next(context);
+                return;
+            }
+
             if (!context.Request.Headers.ContainsKey("Authorization"))
             {
                 context.Response.StatusCode = StatusCodes.Status401Unauthorized;
