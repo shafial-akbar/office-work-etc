@@ -88,30 +88,53 @@ namespace ETCGatewayAPI.Services
                     query = query.Where(t => t.SourceChannel != null && t.SourceChannel.ToLower() == filterSourceChannel);
                 }
 
-                // ৬. প্রজেকশন (RefNo1 ডেবিটে গাড়ির নম্বর এবং ক্রেডিটে চ্যানেল রেফারেন্স)
-                var details = await query
-                    .OrderByDescending(t => t.BankTxnDate)
-                    .Select(t => new ReportDetailDto
-                    {
-                        Id = t.Id,
-                        BankTxnId = t.BankTxnId,
-                        BankTxnDate = t.BankTxnDate,
-                        SourceAccountNo = t.SourceAccountNo,
-                        TransactionAmount = t.TransactionAmount,
-                        TranMode = t.TranMode,
-                        SourceChannel = t.SourceChannel,
-                        TranStatus = t.TranStatus,
-                        SettlStatus = t.SettlStatus,
+                List<ReportDetailDto> details = new List<ReportDetailDto>();
+                if (request.TranMode == TranMode.Debit)
+                {
+                    // 6.1
+                    details = await query
+                        .OrderByDescending(t => t.BankTxnDate)
+                        .Select(t => new ReportDetailDto
+                        {
+                            Id = t.Id,
+                            BankTxnId = t.BankTxnId,
+                            BankTxnDate = t.BankTxnDate,
+                            SourceAccountNo = t.SourceAccountNo,
+                            TransactionAmount = t.TransactionAmount,
+                            TranMode = t.TranMode,
+                            TranStatus = t.TranStatus,
+                            SettlStatus = t.SettlStatus,
 
-                        // Toll Debit Fields
-                        PartnerId = t.TranMode == TranMode.Debit ? t.PartnerId : null,
-                        PartnerTxnId = t.TranMode == TranMode.Debit ? t.PartnerTxnId : null,
+                            // Toll Debit Fields
+                            PartnerId = t.TranMode == TranMode.Debit ? t.PartnerId : null,
+                            PartnerTxnId = t.TranMode == TranMode.Debit ? t.PartnerTxnId : null,
+                            RefNo1 = t.RefNo1,
+                        })
+                        .ToListAsync();
+                }
 
-                        // Common / Channel Fields
-                        RefNo1 = t.RefNo1,
-                        ChannelTransactionDate = t.TranMode == TranMode.Credit ? t.ChannelTransactionDate : null
-                    })
-                    .ToListAsync();
+                if (request.TranMode == TranMode.Credit)
+                {
+                    // 6.2
+                    details = await query
+                        .OrderByDescending(t => t.BankTxnDate)
+                        .Select(t => new ReportDetailDto
+                        {
+                            Id = t.Id,
+                            BankTxnId = t.BankTxnId,
+                            BankTxnDate = t.BankTxnDate,
+                            SourceAccountNo = t.SourceAccountNo,
+                            TransactionAmount = t.TransactionAmount,
+                            TranMode = t.TranMode,
+                            SourceChannel = t.SourceChannel,
+                            TranStatus = t.TranStatus,
+                            SettlStatus = t.SettlStatus,
+                            
+                            RefNo1 = t.RefNo1,
+                            ChannelTransactionDate = t.TranMode == TranMode.Credit ? t.ChannelTransactionDate : null
+                        })
+                        .ToListAsync();
+                }
 
                 // ৭. Summary হিসাব
                 var summary = new ReportSummaryDto

@@ -42,6 +42,8 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICustomerInquiryServiceGW, CustomerInquiryServiceGW>();
 builder.Services.AddScoped<IDoTranService, TranService>();
 builder.Services.AddScoped<IWalletTransactionService, WalletTransactionService>();
+builder.Services.AddScoped<IReportService, ReportService>();
+
 
 
 // =========================================================================
