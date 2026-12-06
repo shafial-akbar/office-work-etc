@@ -89,52 +89,28 @@ namespace ETCGatewayAPI.Services
                 }
 
                 List<ReportDetailDto> details = new List<ReportDetailDto>();
-                if (request.TranMode == TranMode.Debit)
+                details = await query
+                .OrderByDescending(t => t.BankTxnDate)
+                .Select(t => new ReportDetailDto
                 {
-                    // 6.1
-                    details = await query
-                        .OrderByDescending(t => t.BankTxnDate)
-                        .Select(t => new ReportDetailDto
-                        {
-                            Id = t.Id,
-                            BankTxnId = t.BankTxnId,
-                            BankTxnDate = t.BankTxnDate,
-                            SourceAccountNo = t.SourceAccountNo,
-                            TransactionAmount = t.TransactionAmount,
-                            TranMode = t.TranMode,
-                            TranStatus = t.TranStatus,
-                            SettlStatus = t.SettlStatus,
+                    Id = t.Id,
+                    BankTxnId = t.BankTxnId,
+                    BankTxnDate = t.BankTxnDate,
+                    SourceAccountNo = t.SourceAccountNo,
+                    TransactionAmount = t.TransactionAmount,
+                    TranMode = t.TranMode,
+                    TranStatus = t.TranStatus,
+                    SettlStatus = t.SettlStatus,
 
-                            // Toll Debit Fields
-                            PartnerId = t.TranMode == TranMode.Debit ? t.PartnerId : null,
-                            PartnerTxnId = t.TranMode == TranMode.Debit ? t.PartnerTxnId : null,
-                            RefNo1 = t.RefNo1,
-                        })
-                        .ToListAsync();
-                }
+                    // Toll Debit Fields
+                    PartnerId = t.TranMode == TranMode.Debit ? t.PartnerId : null,
+                    PartnerTxnId = t.TranMode == TranMode.Debit ? t.PartnerTxnId : null,
+                    RefNo1 = t.RefNo1,
 
-                if (request.TranMode == TranMode.Credit)
-                {
-                    // 6.2
-                    details = await query
-                        .OrderByDescending(t => t.BankTxnDate)
-                        .Select(t => new ReportDetailDto
-                        {
-                            Id = t.Id,
-                            BankTxnId = t.BankTxnId,
-                            BankTxnDate = t.BankTxnDate,
-                            SourceAccountNo = t.SourceAccountNo,
-                            TransactionAmount = t.TransactionAmount,
-                            TranMode = t.TranMode,
-                            SourceChannel = t.SourceChannel,
-                            TranStatus = t.TranStatus,
-                            SettlStatus = t.SettlStatus,
-                            
-                            RefNo1 = t.RefNo1,
-                            ChannelTransactionDate = t.TranMode == TranMode.Credit ? t.ChannelTransactionDate : null
-                        })
-                        .ToListAsync();
-                }
+                    // Credit fields
+                    ChannelTransactionDate = t.TranMode == TranMode.Credit ? t.ChannelTransactionDate : null
+                })
+                .ToListAsync();
 
                 // ৭. Summary হিসাব
                 var summary = new ReportSummaryDto
