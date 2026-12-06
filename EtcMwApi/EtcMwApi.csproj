@@ -25,4 +25,8 @@
     <ProjectReference Include="..\Etc.Shared\Etc.Shared.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Views\Home\Index.cshtml" />
+  </ItemGroup>
+
 </Project>

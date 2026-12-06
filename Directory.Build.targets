@@ -1,6 +1,6 @@
 ﻿<Project>
-  <!-- অন্য প্রজেক্ট থেকে রেফারেন্স হয়ে আসা appsettings*.json পাবলিশ আউটপুট থেকে বাদ দেবে -->
-  <Target Name="RemoveReferencedAppSettings" AfterTargets="ComputeFilesToPublish" BeforeTargets="HandlePublishFileConflicts">
+  <!-- অন্য প্রজেক্ট থেকে রেফারেন্স হয়ে আসা appsettings*.json এবং .cshtml ফাইল পাবলিশ আউটপুট থেকে বাদ দেবে -->
+  <Target Name="RemoveReferencedFilesFromPublish" AfterTargets="ComputeFilesToPublish" BeforeTargets="HandlePublishFileConflicts">
     <PropertyGroup>
       <_CurrentProjectDir>$([MSBuild]::EnsureTrailingSlash('$(MSBuildProjectDirectory)'))</_CurrentProjectDir>
       <_CurrentProjectDirLower>$(_CurrentProjectDir.ToLowerInvariant())</_CurrentProjectDirLower>
@@ -8,7 +8,7 @@
     <ItemGroup>
       <ResolvedFileToPublish
         Remove="@(ResolvedFileToPublish)"
-        Condition="$([System.String]::Copy('%(ResolvedFileToPublish.Filename)').ToLowerInvariant().StartsWith('appsettings')) AND !$([System.String]::Copy('%(ResolvedFileToPublish.FullPath)').ToLowerInvariant().StartsWith('$(_CurrentProjectDirLower)'))" />
+        Condition="($([System.String]::Copy('%(ResolvedFileToPublish.Filename)').ToLowerInvariant().StartsWith('appsettings')) OR '%(ResolvedFileToPublish.Extension)' == '.cshtml') AND !$([System.String]::Copy('%(ResolvedFileToPublish.FullPath)').ToLowerInvariant().StartsWith('$(_CurrentProjectDirLower)'))" />
     </ItemGroup>
   </Target>
 </Project>
