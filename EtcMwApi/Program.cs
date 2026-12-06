@@ -9,7 +9,6 @@ using EtcMwApi.Services;
 using Etc.Shared.DTOs;
 using Etc.Shared.Interfaces;
 
-
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 using Microsoft.AspNetCore.Authentication;
@@ -95,8 +94,7 @@ builder.Services.AddHttpContextAccessor();
 // =========================================================================
 // 4. CONTROLLERS & CORS CONFIGURATION
 // =========================================================================
-// (API ও Razor View দুটিই একসাথে কাজ করবে)
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllers();
 
 builder.Services.AddCors(options =>
 {
@@ -164,7 +162,7 @@ builder.Host.UseSerilog();
 // =========================================================================
 var app = builder.Build();
 
-// Security Headers যুক্তকরণ (সকল রেসপন্সে যেন হেডারগুলো থাকে সেজন্য পাইপলাইনের শুরুতে রাখা হয়েছে)
+// Security Headers যুক্তকরণ (সকল রেসপন্সে যেন হেডারগুলো থাকে সেজন্য পাইপলাইনের শুরুতে রাখা হয়েছে)
 app.Use(async (context, next) =>
 {
     context.Response.Headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains";
@@ -172,6 +170,7 @@ app.Use(async (context, next) =>
     context.Response.Headers["X-Content-Type-Options"] = "nosniff";
     context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
     context.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()";
+    // 'unsafe-inline' রাখা হয়েছে যাতে Index.cshtml-এর ইনলাইন CSS ব্লক না হয়
     context.Response.Headers["Content-Security-Policy"] =
         "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none';";
 

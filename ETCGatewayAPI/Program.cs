@@ -1,7 +1,6 @@
 ﻿global using Etc.Shared.Helpers;
 using Microsoft.AspNetCore.Mvc.ApplicationParts;
 using Microsoft.AspNetCore.Mvc.Controllers;
-using System.Reflection;
 using ETCGatewayAPI.Data;
 using ETCGatewayAPI.Services;
 using Etc.Shared.DTOs;
@@ -45,7 +44,6 @@ builder.Services.AddScoped<IWalletTransactionService, WalletTransactionService>(
 builder.Services.AddScoped<IReportService, ReportService>();
 
 
-
 // =========================================================================
 // 3. SECURITY & AUTHENTICATION (JWT Bearer Token Validation)
 // =========================================================================
@@ -82,12 +80,11 @@ builder.Host.UseSerilog();
 // =========================================================================
 // 5. API CONTROLLERS SETUP (Swagger Disabled)
 // =========================================================================
-// কন্ট্রোলার সার্ভিসেস রেজিস্টার (Swagger UI বন্ধ রাখার জন্য AddSwaggerGen বাদ দেওয়া হয়েছে)
-
-// (API ও Razor View দুটিই একসাথে কাজ করবে)
-builder.Services.AddControllersWithViews()
+// কন্ট্রোলার সার্ভিসেস রেজিস্টার (Swagger UI বন্ধ রাখার জন্য AddSwaggerGen বাদ দেওয়া হয়েছে)
+builder.Services.AddControllers()
     .ConfigureApplicationPartManager(apm =>
     {
+        // EtcMwApi-এর HomeController বাদ দেওয়া (যাতে '/' রাউটে AmbiguousMatchException না হয়)
         apm.FeatureProviders.Add(new ExcludeMwHomeControllerProvider());
     });
 
@@ -97,7 +94,7 @@ builder.Services.AddControllersWithViews()
 // =========================================================================
 var app = builder.Build();
 
-// [DISABLED] /swagger/index.html যেন কোনোভাবেই ওপেন না হয় সেজন্য Swagger মিডলওয়্যার বন্ধ রাখা হয়েছে
+// [DISABLED] /swagger/index.html যেন কোনোভাবেই ওপেন না হয় সেজন্য Swagger মিডলওয়্যার বন্ধ রাখা হয়েছে
 // if (app.Environment.IsDevelopment())
 // {
 //     app.UseSwagger();
@@ -112,7 +109,7 @@ app.Use(async (context, next) =>
     context.Response.Headers["X-Content-Type-Options"] = "nosniff";
     context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
     context.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()";
-    // 'unsafe-inline' রাখা হয়েছে যাতে Views/Home/Index.cshtml-এর CSS ব্লক না হয়
+    // 'unsafe-inline' রাখা হয়েছে যাতে Index.cshtml-এর ইনলাইন CSS ব্লক না হয়
     context.Response.Headers["Content-Security-Policy"] =
         "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none';";
 
