@@ -138,6 +138,7 @@ namespace ETCGatewayAPI.Services
                 {
                     Id = Guid.NewGuid(),
                     WalletId = wallet.Id,
+                    PartnerId = request.WalletNo,
                     SourceAccountNo = request.SourceAccountNo,
                     TransactionAmount = request.TransactionAmount,
                     RefNo1 = request.ReferenceId,

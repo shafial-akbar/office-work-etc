@@ -58,7 +58,7 @@
                     <div class="col-md-2 col-sm-6">
                         <label class="form-label small fw-semibold text-muted">Report Purpose</label>
                         <select name="Purpose" class="form-select form-select-sm"
-                                asp-items="@ConstantsDropdownHelper.GetSelectList(typeof(ReportType), filter.Purpose)">
+                                asp-items="@ConstantsDropdownHelper.GetSelectList(typeof(ReportType), filter.ReportType)">
                             <option value="">All Transactions</option>
                         </select>
                     </div>

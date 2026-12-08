@@ -1,15 +1,51 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace Etc.Shared.DTOs
 {
-    public class ReportRequest
+    public class ReportRequest : IValidatableObject
     {
         public DateTime FromDate { get; set; }
         public DateTime ToDate { get; set; }
-        public string? Purpose { get; set; }       // Transaction, Reconciliation, Settlement, Reversal
-        public string? TranMode { get; set; }      // Debit or Credit
-        public string? SourceChannel { get; set; } // SPG, Counter, Wallet, Esheba
+
+        // ডিফল্ট হিসেবে "Success" সেট করা হলো
+        public string? ReportType { get; set; } = Etc.Shared.Constants.ReportType.Success;
+
+        public string? TranMode { get; set; }
+        public string? SourceChannel { get; set; }
+
+        /// <summary>
+        /// মডেল বাইন্ডিংয়ের সময় ক্রস-প্রপার্টি ভ্যালিডেশন (FromDate ও ToDate-এর তুলনা) সম্পন্ন করে।
+        /// </summary>
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        {
+            if (FromDate == default)
+            {
+                yield return new ValidationResult(
+                    "Valid FromDate is required.",
+                    new[] { nameof(FromDate) }
+                );
+            }
+
+            if (ToDate == default)
+            {
+                yield return new ValidationResult(
+                    "Valid ToDate is required.",
+                    new[] { nameof(ToDate) }
+                );
+            }
+
+            // রিপোর্টে পুরো দিন (.Date) হিসাব করা হয়, তাই শুধু তারিখ অংশটুকু তুলনা করা হচ্ছে
+            if (FromDate != default && ToDate != default && ToDate.Date < FromDate.Date)
+            {
+                yield return new ValidationResult(
+                    "ToDate cannot be earlier than FromDate.",
+                    new[] { nameof(ToDate) }
+                );
+            }
+        }
     }
 
     public class ReportResponse
@@ -32,19 +68,38 @@ namespace Etc.Shared.DTOs
         public Guid Id { get; set; }
         public string BankTxnId { get; set; } = string.Empty;
         public DateTime BankTxnDate { get; set; }
-        public string SourceAccountNo { get; set; } = string.Empty;
+        public string? SourceAccountNo { get; set; }
         public decimal TransactionAmount { get; set; }
         public string TranMode { get; set; } = string.Empty;
-        public string SourceChannel { get; set; } = string.Empty;
         public string TranStatus { get; set; } = string.Empty;
         public string SettlStatus { get; set; } = string.Empty;
 
-        // Toll (Debit) Fields
-        public string? PartnerId { get; set; }     // Wallet No
-        public string? PartnerTxnId { get; set; }  // Authority Txn Id
+        public string? RefNo1 { get; set; }
+        public string? RefNo2 { get; set; }
+        public string? RefNo3 { get; set; }
+        public string? RefNo4 { get; set; }
+        public string? RefNo5 { get; set; }
 
-        // Common / Top-Up (Credit) Fields
-        public string? RefNo1 { get; set; }        // Debit হলে Vehicle Reg No, Credit হলে Channel Ref No
+
+        // =====================================================================
+        // Toll Debit Fields (Credit লেনদেনে null থাকলে JSON রেসপন্সে দেখাবে না)
+        // =====================================================================
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? PartnerId { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? PartnerTxnId { get; set; }
+
+        // =====================================================================
+        // Credit Fields (Debit লেনদেনে null থাকলে JSON রেসপন্সে দেখাবে না)
+        // =====================================================================
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? WalletNo { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? SourceChannel { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public DateTime? ChannelTransactionDate { get; set; }
     }
 

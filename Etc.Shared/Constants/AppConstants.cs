@@ -88,10 +88,10 @@ namespace Etc.Shared.Constants
 
     public static class ReportType
     {
-        public const string Transaction = "Transaction";       // ১. Active Success (রিভার্সড বাদ দিয়ে)
-        public const string Reconciliation = "Reconciliation"; // For Top-up channels & Toll Authority (Status: Success & Reversed)
-        public const string Settlement = "Settlement"; // For EOD Disbursement/Settlement Batch (Status: Settled)
-        public const string Reversal = "Reversal";             // ৪. Only Reversed Transactions (অডিট ও রিফান্ড ট্রেসিং)
+        public const string Success = "Success";   // শুধুমাত্র সফল (Success) লেনদেন
+        public const string Reversed = "Reversed";  // শুধুমাত্র বাতিল বা রিফান্ড হওয়া (Reversed) লেনদেন
+        public const string Settled = "Settled";   // শুধুমাত্র EOD সেটেলমেন্ট সম্পন্ন হওয়া (Settled) লেনদেন
+        public const string All = "All";       // সফল (Success) এবং বাতিল (Reversed) উভয় লেনদেন
     }
 
     public static class CompanyConfig
