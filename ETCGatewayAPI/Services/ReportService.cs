@@ -168,11 +168,7 @@ namespace ETCGatewayAPI.Services
                         TranStatus = t.TranStatus,
                         SettlStatus = t.SettlStatus,
 
-                        RefNo1 = t.RefNo1,
-                        RefNo2 = t.RefNo2,
-                        RefNo3 = t.RefNo3,
-                        RefNo4 = t.RefNo4,
-                        RefNo5 = t.RefNo5,
+                        RefTxnId = t.TranMode == TranMode.Debit ? t.PartnerTxnId : t.RefNo1,
 
                         // Credit Fields: শুধুমাত্র Credit হলে t.PartnerId-এর মানটি WalletNo নামে দেখাবে
                         WalletNo = t.TranMode == TranMode.Credit ? t.PartnerId : null,
@@ -181,7 +177,12 @@ namespace ETCGatewayAPI.Services
 
                         // Toll Debit Fields: শুধুমাত্র Debit হলে দেখাবে, Credit হলে null থাকবে (JSON-এ আসবে না)
                         PartnerId = t.TranMode == TranMode.Debit ? t.PartnerId : null,
-                        PartnerTxnId = t.TranMode == TranMode.Debit ? t.PartnerTxnId : null                        
+                        PartnerTxnId = t.TranMode == TranMode.Debit ? t.PartnerTxnId : null,
+                        RefNo1 = t.TranMode == TranMode.Debit ? t.RefNo1 : null,
+                        RefNo2 = t.TranMode == TranMode.Debit ? t.RefNo2 : null,
+                        RefNo3 = t.TranMode == TranMode.Debit ? t.RefNo3 : null,
+                        RefNo4 = t.TranMode == TranMode.Debit ? t.RefNo4 : null,
+                        RefNo5 = t.TranMode == TranMode.Debit ? t.RefNo5 : null
                     })
                     .ToListAsync();
 

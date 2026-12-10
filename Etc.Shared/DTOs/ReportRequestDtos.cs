@@ -74,12 +74,7 @@ namespace Etc.Shared.DTOs
         public string TranStatus { get; set; } = string.Empty;
         public string SettlStatus { get; set; } = string.Empty;
 
-        public string? RefNo1 { get; set; }
-        public string? RefNo2 { get; set; }
-        public string? RefNo3 { get; set; }
-        public string? RefNo4 { get; set; }
-        public string? RefNo5 { get; set; }
-
+        public string? RefTxnId { get; set; }
 
         // =====================================================================
         // Toll Debit Fields (Credit লেনদেনে null থাকলে JSON রেসপন্সে দেখাবে না)
@@ -89,6 +84,23 @@ namespace Etc.Shared.DTOs
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? PartnerTxnId { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] 
+        public string? RefNo1 { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? RefNo2 { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? RefNo3 { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? RefNo4 { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? RefNo5 { get; set; }
+
+
 
         // =====================================================================
         // Credit Fields (Debit লেনদেনে null থাকলে JSON রেসপন্সে দেখাবে না)
