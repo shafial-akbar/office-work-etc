@@ -27,6 +27,21 @@ builder.Services.AddDbContext<ETCGatewayAPI.Data.DatabaseContext>(options =>
 // 2. SERVICES REGISTRATION
 // =========================================================================
 builder.Services.AddControllersWithViews()
+    .ConfigureApplicationPartManager(apm =>
+    {
+        // ETCAdminUI-তে যেন ETCGatewayAPI ও EtcMwApi-এর কোনো কন্ট্রোলার (HomeController বা API) লোড না হয়
+        var excludedAssemblies = new[] { "ETCGatewayAPI", "EtcMwApi" };
+
+        var partsToRemove = apm.ApplicationParts
+            .Where(part => excludedAssemblies.Any(name =>
+                part.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+
+        foreach (var part in partsToRemove)
+        {
+            apm.ApplicationParts.Remove(part);
+        }
+    })
     .AddRazorRuntimeCompilation();
 
 builder.Services.AddScoped<ISettlementService, ETCAdminUI.Services.SettlementService>();
