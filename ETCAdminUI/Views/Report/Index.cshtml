@@ -148,11 +148,11 @@
                         <tr>
                             <th>#</th>
                             <th>Bank Txn ID</th>
-                            <th>Date & Time</th>
+                            <th>Date &amp; Time</th>
                             <th>Mode</th>
-                            <th>Amount</th>
-                            <th>Source / Wallet</th>
-                            <th>Vehicle / Ref</th>
+                            <th class="text-end">Amount</th>
+                            <th>Account / Wallet / Partner</th>
+                            <th>Ref / Vehicle &amp; Plaza</th>
                             <th>Channel</th>
                             <th>Tran Status</th>
                             <th>Settlement</th>
@@ -164,81 +164,99 @@
                             int sl = 1;
                             foreach (var item in Model.Details)
                             {
-                                <tr>
-                                    <td>@(sl++)</td>
-                                    <td>
-                                        <span class="font-monospace fw-semibold">@item.BankTxnId</span>
-                                    </td>
-                                    <td>@item.BankTxnDate.ToString("yyyy-MM-dd HH:mm:ss")</td>
-                                    <td>
-                                        @if (item.TranMode.Equals(TranMode.Debit, StringComparison.OrdinalIgnoreCase))
-                                        {
-                                            <span class="badge bg-danger-subtle text-danger border border-danger">Debit</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="badge bg-success-subtle text-success border border-success">Credit</span>
-                                        }
-                                    </td>
-                                    <td class="fw-bold text-end">৳ @item.TransactionAmount.ToString("N2")</td>
-                                    <td>
-                                        @if (!string.IsNullOrWhiteSpace(item.PartnerId))
-                                        {
-                                            <span class="badge bg-light text-dark border">@item.PartnerId</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="text-muted">@item.SourceAccountNo</span>
-                                        }
-                                    </td>
-                                    <td>
-                                        @if (!string.IsNullOrWhiteSpace(item.RefNo1))
-                                        {
-                                            <span class="text-truncate d-inline-block" style="max-width: 160px;" title="@item.RefNo1">
-                                                @item.RefNo1
-                                            </span>
-                                        }
-                                        else
-                                        {
-                                            <span class="text-muted">-</span>
-                                        }
-                                    </td>
-                                    <td>
-                                        <span class="badge bg-secondary-subtle text-dark">@(string.IsNullOrEmpty(item.SourceChannel) ? "ETC" : item.SourceChannel)</span>
-                                    </td>
-                                    <td>
-                                        @if (item.TranStatus == TranStatus.Success)
-                                        {
-                                            <span class="badge bg-success">Success</span>
-                                        }
-                                        else if (item.TranStatus == TranStatus.Reversed)
-                                        {
-                                            <span class="badge bg-warning text-dark">Reversed</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="badge bg-secondary">@item.TranStatus</span>
-                                        }
-                                    </td>
-                                    <td>
-                                        @if (item.SettlStatus == SettlementStatus.Settled)
-                                        {
-                                            <span class="badge bg-info text-dark">Settled</span>
-                                        }
-                                        else if (item.SettlStatus == SettlementStatus.Processing)
-                                        {
-                                            <span class="badge bg-primary">Processing</span>
-                                        }
-                                        else if (item.SettlStatus == SettlementStatus.Reversed)
-                                        {
-                                            <span class="badge bg-warning text-dark">Reversed</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="badge bg-light text-secondary border">Pending</span>
-                                        }
-                                    </td>
-                                </tr>
+                                var tranBadge = item.TranStatus switch
+                                {
+                                    TranStatus.Success => "bg-success",
+                                    TranStatus.Reversed => "bg-warning text-dark",
+                                    _ => "bg-secondary"
+                                };
+
+                                var settlBadge = item.SettlStatus switch
+                                {
+                                    SettlementStatus.Settled => "bg-info text-dark",
+                                    SettlementStatus.Processing => "bg-primary",
+                                    SettlementStatus.Reversed => "bg-warning text-dark",
+                                    _ => "bg-light text-secondary border"
+                                };
+
+                                if (item.TranMode.Equals(TranMode.Credit, StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <!-- ========================================================= -->
+                                    <!-- 1. CREDIT (TOP-UP) COMPLETE ROW BLOCK                     -->
+                                    <!-- ========================================================= -->
+                                    <tr>
+                                        <td>@(sl++)</td>
+                                        <td><span class="font-monospace fw-semibold">@item.BankTxnId</span></td>
+                                        <td>@item.BankTxnDate.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                                        <td><span class="badge bg-success-subtle text-success border border-success">Credit</span></td>
+                                        <td class="fw-bold text-end">৳ @item.TransactionAmount.ToString("N2")</td>
+                                        <td>
+                                            <div class="fw-semibold text-dark">@(string.IsNullOrWhiteSpace(item.SourceAccountNo) ? "-" : item.SourceAccountNo)</div>
+                                            @if (!string.IsNullOrWhiteSpace(item.WalletNo))
+                                            {
+                                                <span class="badge bg-success-subtle text-success border mt-1">Wallet: @item.WalletNo</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            <div class="font-monospace text-dark">@(string.IsNullOrWhiteSpace(item.RefTxnId) ? "-" : item.RefTxnId)</div>
+                                            @if (item.ChannelTransactionDate.HasValue)
+                                            {
+                                                <small class="text-muted d-block">Ch. Date: @item.ChannelTransactionDate.Value.ToString("yyyy-MM-dd HH:mm:ss")</small>
+                                            }
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-secondary-subtle text-dark border">@(string.IsNullOrWhiteSpace(item.SourceChannel) ? "-" : item.SourceChannel)</span>
+                                        </td>
+                                        <td><span class="badge @tranBadge">@item.TranStatus</span></td>
+                                        <td><span class="badge @settlBadge">@item.SettlStatus</span></td>
+                                    </tr>
+                                }
+                                else
+                                {
+                                    <!-- ========================================================= -->
+                                    <!-- 2. DEBIT (TOLL DEDUCTION) COMPLETE ROW BLOCK              -->
+                                    <!-- ========================================================= -->
+                                    var extraRefs = new[] { item.RefNo3, item.RefNo4, item.RefNo5 }
+                                    .Where(r => !string.IsNullOrWhiteSpace(r))
+                                    .ToList();
+
+                                    <tr>
+                                        <td>@(sl++)</td>
+                                        <td><span class="font-monospace fw-semibold">@item.BankTxnId</span></td>
+                                        <td>@item.BankTxnDate.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                                        <td><span class="badge bg-danger-subtle text-danger border border-danger">Debit</span></td>
+                                        <td class="fw-bold text-end">৳ @item.TransactionAmount.ToString("N2")</td>
+                                        <td>
+                                            @if (!string.IsNullOrWhiteSpace(item.PartnerId))
+                                            {
+                                                <span class="badge bg-light text-dark border">Partner: @item.PartnerId</span>
+                                            }
+                                            @if (!string.IsNullOrWhiteSpace(item.SourceAccountNo))
+                                            {
+                                                <small class="text-muted d-block mt-1">@item.SourceAccountNo</small>
+                                            }
+                                        </td>
+                                        <td>
+                                            <div class="fw-semibold text-truncate" style="max-width: 210px;" title="@item.RefNo1">
+                                                @(string.IsNullOrWhiteSpace(item.RefNo1) ? "-" : item.RefNo1)
+                                            </div>
+                                            <div class="d-flex flex-wrap align-items-center gap-1 mt-1">
+                                                @if (!string.IsNullOrWhiteSpace(item.RefNo2))
+                                                {
+                                                    <span class="badge bg-primary-subtle text-primary border">@item.RefNo2</span>
+                                                }
+                                                <small class="font-monospace text-muted">@(item.PartnerTxnId ?? item.RefTxnId)</small>
+                                            </div>
+                                            @if (extraRefs.Any())
+                                            {
+                                                <small class="text-muted d-block mt-1">Ref: @string.Join(" | ", extraRefs)</small>
+                                            }
+                                        </td>
+                                        <td><span class="badge bg-secondary-subtle text-dark border">ETC</span></td>
+                                        <td><span class="badge @tranBadge">@item.TranStatus</span></td>
+                                        <td><span class="badge @settlBadge">@item.SettlStatus</span></td>
+                                    </tr>
+                                }
                             }
                         }
                     </tbody>
