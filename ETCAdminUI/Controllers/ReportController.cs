@@ -23,41 +23,82 @@ namespace ETCAdminUI.Controllers
             _logger = logger;
         }
 
-        // GET: /Report অথবা /Report/Index
-        // ট্রানজেকশন, রিকনসিলিয়েশন, সেটেলমেন্ট এবং রিভার্সাল রিপোর্ট ভিউ
+        // =========================================================================
+        // ১. TOLL DEDUCTION (DEBIT) REPORT
+        // =========================================================================
         [HttpGet]
-        public async Task<IActionResult> Index([FromQuery] ReportRequest request)
+        public async Task<IActionResult> TollReport([FromQuery] ReportRequest request)
         {
             try
             {
-                // প্রথমবার পেজ লোড হলে ডিফল্ট ডেট রেঞ্জ হিসেবে আজকের তারিখ সেট করা
+                // শুধুমাত্র Debit (Toll Deduction) ট্রানজেকশন ফিক্স করা হলো
+                request.TranMode = TranMode.Debit;
+                request.SourceChannel = null; // টোল ডিডাকশনের ক্ষেত্রে চ্যানেল ফিল্টার প্রযোজ্য নয়
+
                 if (request.FromDate == default)
-                {
                     request.FromDate = DateTime.Today;
-                }
 
                 if (request.ToDate == default)
-                {
                     request.ToDate = DateTime.Today;
-                }
 
-                if (request.FromDate > request.ToDate)
+                if (string.IsNullOrWhiteSpace(request.ReportType))
+                    request.ReportType = ReportType.Success;
+
+                if (request.FromDate.Date > request.ToDate.Date)
                 {
-                    ModelState.AddModelError("DateRange", "From Date cannot be greater than To Date.");
+                    TempData["ErrorMessage"] = "From Date cannot be greater than To Date.";
                     ViewBag.Filter = request;
                     return View(new ReportResponse());
                 }
 
-                // ভিউতে ফিল্টার ফর্মের সিলেক্ট করা মানগুলো ধরে রাখার জন্য ViewBag ব্যবহার
                 ViewBag.Filter = request;
-
                 var reportResult = await _reportService.GetReportAsync(request);
                 return View(reportResult);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading Report Index in ETCAdminUI");
-                TempData["ErrorMessage"] = "Failed to generate report. Please try again.";
+                _logger.LogError(ex, "Error loading TollReport in ETCAdminUI");
+                TempData["ErrorMessage"] = "Failed to generate Toll Report. Please try again.";
+                ViewBag.Filter = request;
+                return View(new ReportResponse());
+            }
+        }
+
+        // =========================================================================
+        // ২. WALLET TOP-UP (CREDIT) REPORT
+        // =========================================================================
+        [HttpGet]
+        public async Task<IActionResult> TopUpReport([FromQuery] ReportRequest request)
+        {
+            try
+            {
+                // শুধুমাত্র Credit (Wallet Top-Up) ট্রানজেকশন ফিক্স করা হলো
+                request.TranMode = TranMode.Credit;
+
+                if (request.FromDate == default)
+                    request.FromDate = DateTime.Today;
+
+                if (request.ToDate == default)
+                    request.ToDate = DateTime.Today;
+
+                if (string.IsNullOrWhiteSpace(request.ReportType))
+                    request.ReportType = ReportType.Success;
+
+                if (request.FromDate.Date > request.ToDate.Date)
+                {
+                    TempData["ErrorMessage"] = "From Date cannot be greater than To Date.";
+                    ViewBag.Filter = request;
+                    return View(new ReportResponse());
+                }
+
+                ViewBag.Filter = request;
+                var reportResult = await _reportService.GetReportAsync(request);
+                return View(reportResult);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading TopUpReport in ETCAdminUI");
+                TempData["ErrorMessage"] = "Failed to generate Top-Up Report. Please try again.";
                 ViewBag.Filter = request;
                 return View(new ReportResponse());
             }

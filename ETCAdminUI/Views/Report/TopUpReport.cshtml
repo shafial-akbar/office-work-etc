@@ -1,0 +1,243 @@
+﻿@model Etc.Shared.DTOs.ReportResponse
+@using Etc.Shared.Constants
+@using Etc.Shared.DTOs
+@using Etc.Shared.Helpers
+
+@{
+    ViewData["Title"] = "Wallet Top-Up Reports";
+    var filter = ViewBag.Filter as ReportRequest ?? new ReportRequest();
+    string fromDateVal = filter.FromDate != default ? filter.FromDate.ToString("yyyy-MM-dd") : DateTime.Today.ToString("yyyy-MM-dd");
+    string toDateVal = filter.ToDate != default ? filter.ToDate.ToString("yyyy-MM-dd") : DateTime.Today.ToString("yyyy-MM-dd");
+    string activeReportType = string.IsNullOrWhiteSpace(filter.ReportType) ? ReportType.Success : filter.ReportType;
+    var details = Model.Details ?? new List<ReportDetailDto>();
+}
+
+<div class="container-fluid px-4 py-3">
+    <!-- পেজ হেডার -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h3 class="fw-bold text-dark mb-0">
+                Wallet Top-Up Reports <span class="badge bg-success-subtle text-success border border-success fs-6 align-middle ms-1">Credit</span>
+            </h3>
+            <span class="text-muted small">Channel-wise Wallet Recharge, Refund &amp; Settlement Audit Ledger</span>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-action="MasterBalance" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-wallet2"></i> Master Balance Summary
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- ফিল্টার ও সার্চ প্যানেল -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-white py-3">
+            <h6 class="mb-0 fw-semibold text-secondary"><i class="bi bi-funnel me-1"></i> Filter Top-Up Transactions</h6>
+        </div>
+        <div class="card-body">
+            <form id="filterForm" method="get" asp-action="TopUpReport">
+                <!-- CSV Export এর জন্য TranMode হিডেন রাখা হলো -->
+                <input type="hidden" name="TranMode" value="@TranMode.Credit" />
+
+                <div class="row g-3">
+                    <!-- From Date -->
+                    <div class="col-md-2 col-sm-6">
+                        <label class="form-label small fw-semibold text-muted">From Date</label>
+                        <input type="date" name="FromDate" class="form-control form-control-sm" value="@fromDateVal" required />
+                    </div>
+
+                    <!-- To Date -->
+                    <div class="col-md-2 col-sm-6">
+                        <label class="form-label small fw-semibold text-muted">To Date</label>
+                        <input type="date" name="ToDate" class="form-control form-control-sm" value="@toDateVal" required />
+                    </div>
+
+                    <!-- Report Type -->
+                    <div class="col-md-2 col-sm-6">
+                        <label class="form-label small fw-semibold text-muted">Report Type</label>
+                        <select name="ReportType" class="form-select form-select-sm"
+                                asp-items="@ConstantsDropdownHelper.GetSelectList(typeof(ReportType), activeReportType)">
+                        </select>
+                    </div>
+
+                    <!-- Source Channel -->
+                    <div class="col-md-3 col-sm-6">
+                        <label class="form-label small fw-semibold text-muted">Source Channel</label>
+                        <select name="SourceChannel" class="form-select form-select-sm"
+                                asp-items="@ConstantsDropdownHelper.GetSelectList(typeof(SourceChannel), filter.SourceChannel)">
+                            <option value="">All Channels</option>
+                        </select>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="col-md-3 col-sm-12 d-flex align-items-end gap-2">
+                        <button type="submit" class="btn btn-primary btn-sm flex-fill">
+                            <i class="bi bi-search"></i> Filter
+                        </button>
+                        <a asp-action="TopUpReport" class="btn btn-outline-secondary btn-sm" title="Reset Filters">
+                            <i class="bi bi-arrow-counterclockwise"></i> Reset
+                        </a>
+                        <button type="button" id="btnExportCsv" class="btn btn-success btn-sm" title="Export to CSV">
+                            <i class="bi bi-file-earmark-excel"></i> CSV
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- সামারি মেট্রিক কার্ডস -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3 col-sm-6">
+            <div class="card border-0 shadow-sm bg-white p-3 border-start border-primary border-4">
+                <span class="text-muted small fw-semibold">TOTAL TOP-UP VOLUME</span>
+                <h4 class="fw-bold mb-0 text-primary mt-1">@Model.Summary.TotalTransactions.ToString("N0")</h4>
+                <span class="text-muted" style="font-size: 0.75rem;">Top-Up Transactions Found</span>
+            </div>
+        </div>
+
+        <div class="col-md-3 col-sm-6">
+            <div class="card border-0 shadow-sm bg-white p-3 border-start border-success border-4">
+                <span class="text-muted small fw-semibold">TOTAL TOP-UP AMOUNT</span>
+                <h4 class="fw-bold mb-0 text-success mt-1">৳ @Model.Summary.TotalAmount.ToString("N2")</h4>
+                <span class="text-muted" style="font-size: 0.75rem;">Aggregated Credit Sum</span>
+            </div>
+        </div>
+
+        <div class="col-md-3 col-sm-6">
+            <div class="card border-0 shadow-sm bg-white p-3 border-start border-info border-4">
+                <span class="text-muted small fw-semibold">CHANNEL / REPORT TYPE</span>
+                <h5 class="fw-bold mb-0 text-dark mt-1">
+                    @(string.IsNullOrWhiteSpace(filter.SourceChannel) ? "ALL CHANNELS" : filter.SourceChannel.ToUpper())
+                    <small class="text-muted fw-normal">(@activeReportType)</small>
+                </h5>
+                <span class="text-muted" style="font-size: 0.75rem;">Applied Channel &amp; Status</span>
+            </div>
+        </div>
+
+        <div class="col-md-3 col-sm-6">
+            <div class="card border-0 shadow-sm bg-white p-3 border-start border-secondary border-4">
+                <span class="text-muted small fw-semibold">DATE TIMEFRAME</span>
+                <h6 class="fw-bold mb-0 text-dark mt-2" style="font-size: 0.85rem;">
+                    @fromDateVal <span class="text-muted">to</span> @toDateVal
+                </h6>
+                <span class="text-muted" style="font-size: 0.75rem;">Audit Query Window</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- WALLET TOP-UP (CREDIT) ডাটা টেবিল -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <h6 class="mb-0 fw-semibold text-dark">Wallet Top-Up Ledger Records</h6>
+            <span class="badge bg-light text-dark border">Showing @details.Count Records</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive p-3">
+                <table id="topUpReportTable" class="table table-hover table-striped align-middle w-100" style="font-size: 0.85rem;">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>#</th>
+                            <th>Bank Txn ID</th>
+                            <th>Bank Txn Date</th>
+                            <th>Wallet No</th>
+                            <th>Source Account</th>
+                            <th>Ref Txn ID</th>
+                            <th>Channel</th>
+                            <th>Channel Txn Date</th>
+                            <th class="text-end">Amount</th>
+                            <th>Tran Status</th>
+                            <th>Settlement</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @{
+                            int sl = 1;
+                            foreach (var item in details)
+                            {
+                                var tranBadge = item.TranStatus switch
+                                {
+                                    TranStatus.Success => "bg-success",
+                                    TranStatus.Reversed => "bg-warning text-dark",
+                                    _ => "bg-secondary"
+                                };
+
+                                var settlBadge = item.SettlStatus switch
+                                {
+                                    SettlementStatus.Settled => "bg-info text-dark",
+                                    SettlementStatus.Processing => "bg-primary",
+                                    SettlementStatus.Reversed => "bg-warning text-dark",
+                                    _ => "bg-light text-secondary border"
+                                };
+
+                                <tr>
+                                    <td>@(sl++)</td>
+                                    <td><span class="font-monospace fw-semibold">@item.BankTxnId</span></td>
+                                    <td>@item.BankTxnDate.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                                    <td>
+                                        @if (!string.IsNullOrWhiteSpace(item.WalletNo))
+                                        {
+                                            <span class="badge bg-success-subtle text-success border">@item.WalletNo</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">-</span>
+                                        }
+                                    </td>
+                                    <td class="fw-semibold text-dark">@(string.IsNullOrWhiteSpace(item.SourceAccountNo) ? "-" : item.SourceAccountNo)</td>
+                                    <td><span class="font-monospace">@(string.IsNullOrWhiteSpace(item.RefTxnId) ? "-" : item.RefTxnId)</span></td>
+                                    <td>
+                                        <span class="badge bg-secondary-subtle text-dark border">
+                                            @(string.IsNullOrWhiteSpace(item.SourceChannel) ? "-" : item.SourceChannel)
+                                        </span>
+                                    </td>
+                                    <td>
+                                        @(item.ChannelTransactionDate.HasValue
+                                        ? item.ChannelTransactionDate.Value.ToString("yyyy-MM-dd HH:mm:ss")
+                                        : "-")
+                                    </td>
+                                    <td class="fw-bold text-end text-success">৳ @item.TransactionAmount.ToString("N2")</td>
+                                    <td><span class="badge @tranBadge">@item.TranStatus</span></td>
+                                    <td><span class="badge @settlBadge">@item.SettlStatus</span></td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css" />
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+
+    <script>
+        $(document).ready(function () {
+            $('#topUpReportTable').DataTable({
+                "pageLength": 15,
+                "lengthMenu": [[10, 15, 25, 50, 100, -1], [10, 15, 25, 50, 100, "All"]],
+                "order": [[2, "desc"]],
+                "language": {
+                    "search": "_INPUT_",
+                    "searchPlaceholder": "Quick search top-up records...",
+                    "emptyTable": "No wallet top-up records found for the selected criteria."
+                }
+            });
+
+            $('#btnExportCsv').on('click', function () {
+                var exportUrl = '@Url.Action("ExportCsv", "Report")' + '?' + $('#filterForm').serialize();
+                window.location.href = exportUrl;
+            });
+        });
+    </script>
+}
